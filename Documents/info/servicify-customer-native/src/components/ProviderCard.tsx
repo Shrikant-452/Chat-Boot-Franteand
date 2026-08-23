@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, Image, TouchableOpacity } from 'react-native';
 import { Star, ShieldCheck } from 'lucide-react-native';
-import { COLORS, SHADOWS } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
+import { ThemeColors, SHADOWS } from '../theme/colors';
 import { Provider } from '../mock/mockData';
 
 interface ProviderCardProps {
@@ -10,17 +11,20 @@ interface ProviderCardProps {
 }
 
 export const ProviderCard: React.FC<ProviderCardProps> = ({ provider, onBookPress }) => {
+  const { theme } = useTheme();
+  const styles = React.useMemo(() => createStyles(theme), [theme]);
+
   return (
     <View style={styles.card}>
       <Image source={{ uri: provider.avatar }} style={styles.avatar} />
       <View style={styles.infoContainer}>
         <View style={styles.nameRow}>
           <Text style={styles.name} numberOfLines={1}>{provider.name}</Text>
-          {provider.isVerified && <ShieldCheck size={16} color={COLORS.primary} />}
+          {provider.isVerified && <ShieldCheck size={16} color={theme.primary} />}
         </View>
         
         <View style={styles.ratingRow}>
-          <Star size={14} color={COLORS.accentGold} fill={COLORS.accentGold} />
+          <Star size={14} color={theme.accent} fill={theme.accent} />
           <Text style={styles.ratingText}>{provider.rating}</Text>
           <Text style={styles.subText}> · {provider.experienceYears}+ yrs exp</Text>
         </View>
@@ -33,23 +37,25 @@ export const ProviderCard: React.FC<ProviderCardProps> = ({ provider, onBookPres
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: ThemeColors) => StyleSheet.create({
   card: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: theme.card,
     borderRadius: 14,
     padding: 12,
     marginBottom: 10,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: theme.border,
     ...SHADOWS.small,
+    shadowOpacity: theme.isDark ? 0 : SHADOWS.small.shadowOpacity,
+    elevation: theme.isDark ? 0 : 2,
   },
   avatar: {
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: COLORS.border,
+    backgroundColor: theme.border,
   },
   infoContainer: {
     flex: 1,
@@ -64,7 +70,7 @@ const styles = StyleSheet.create({
   name: {
     fontSize: 14,
     fontWeight: '700',
-    color: COLORS.textPrimary,
+    color: theme.textPrimary,
   },
   ratingRow: {
     flexDirection: 'row',
@@ -74,15 +80,15 @@ const styles = StyleSheet.create({
   ratingText: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.textPrimary,
+    color: theme.textPrimary,
     marginLeft: 4,
   },
   subText: {
     fontSize: 12,
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
   },
   bookButton: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: theme.primary,
     paddingHorizontal: 14,
     paddingVertical: 8,
     borderRadius: 8,
@@ -90,6 +96,6 @@ const styles = StyleSheet.create({
   bookButtonText: {
     fontSize: 12,
     fontWeight: '700',
-    color: COLORS.white,
+    color: '#FFFFFF', // explicitly white on primary button
   },
 });

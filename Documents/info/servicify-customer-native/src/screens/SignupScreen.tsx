@@ -6,21 +6,42 @@ import {
   ScrollView,
   TextInput,
   TouchableOpacity,
-  SafeAreaView,
   KeyboardAvoidingView,
   Platform,
   Animated,
+  Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { User, Phone, Mail, MapPin, Calendar, Check, ArrowRight, ArrowLeft } from 'lucide-react-native';
-import { COLORS, SHADOWS } from '../theme/colors';
+import { User, Phone, Mail, MapPin, Calendar, Check, ArrowRight, ArrowLeft, Sparkles } from 'lucide-react-native';
 import { RootStackParamList } from '../types/navigation';
+import { useTheme } from '../theme/ThemeContext';
+import { ThemeColors, SHADOWS } from '../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Signup'>;
 
+
+// Reusable Spring Button
+const PressableScale = ({ children, onPress, style, scaleTo = 0.96 }: any) => {
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+  return (
+    <Pressable
+      onPressIn={() => Animated.spring(scaleAnim, { toValue: scaleTo, useNativeDriver: true, speed: 20, bounciness: 8 }).start()}
+      onPressOut={() => Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 8 }).start()}
+      onPress={onPress}
+    >
+      <Animated.View style={[style, { transform: [{ scale: scaleAnim }] }]}>
+        {children}
+      </Animated.View>
+    </Pressable>
+  );
+};
+
 export const SignupScreen: React.FC<Props> = ({ navigation }) => {
+  const { theme } = useTheme();
+  const styles = React.useMemo(() => createStyles(theme), [theme]);
+
   const insets = useSafeAreaInsets();
   const [name, setName] = useState('Priya Sharma');
   const [mobile, setMobile] = useState('+91 98765 43210');
@@ -41,9 +62,10 @@ export const SignupScreen: React.FC<Props> = ({ navigation }) => {
         duration: 800,
         useNativeDriver: true,
       }),
-      Animated.timing(slideAnim, {
+      Animated.spring(slideAnim, {
         toValue: 0,
-        duration: 800,
+        tension: 40,
+        friction: 8,
         useNativeDriver: true,
       }),
     ]).start();
@@ -70,163 +92,167 @@ export const SignupScreen: React.FC<Props> = ({ navigation }) => {
   };
 
   return (
-    <LinearGradient colors={['#E6F4F1', '#FFFFFF']} style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={styles.container}>
+      {/* Background Gradient Header */}
+      <LinearGradient
+        colors={[theme.primary, theme.secondary]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[StyleSheet.absoluteFillObject, { height: '30%' }]}
+      />
+
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-          style={{ flex: 1 }}
+        style={{ flex: 1 }}
+      >
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 10 }]}
         >
-          <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
-            <ScrollView
-              showsVerticalScrollIndicator={false}
-              contentContainerStyle={styles.scrollContent}
-            >
-              {/* Header & Logo */}
-              <View style={styles.headerRow}>
-                <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-                  <ArrowLeft size={24} color={COLORS.textPrimary} />
-                </TouchableOpacity>
-              </View>
-              <View style={styles.headerSection}>
-                <View style={styles.logoBadge}>
-                  <Text style={styles.logoIcon}>🛠️</Text>
-                </View>
-                <Text style={styles.brandName}>SERVICIFY</Text>
-                <Text style={styles.welcomeTitle}>Create Account</Text>
-                <Text style={styles.welcomeSubtitle}>
-                  Enter your details to register as a new user.
-                </Text>
-              </View>
-
-          {errorMsg !== '' && (
-            <View style={styles.errorBanner}>
-              <Text style={styles.errorText}>{errorMsg}</Text>
-            </View>
-          )}
-
-          {/* Form Card */}
-          <View style={styles.formCard}>
-            {/* Full Name */}
-            <Text style={styles.inputLabel}>Full Name *</Text>
-            <View style={styles.inputWrapper}>
-              <User size={18} color={COLORS.primary} style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="Enter your full name"
-                placeholderTextColor={COLORS.textMuted}
-                value={name}
-                onChangeText={setName}
-              />
-            </View>
-
-            {/* Mobile Number */}
-            <Text style={styles.inputLabel}>Mobile Number *</Text>
-            <View style={styles.inputWrapper}>
-              <Phone size={18} color={COLORS.primary} style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="Enter 10-digit mobile number"
-                placeholderTextColor={COLORS.textMuted}
-                keyboardType="phone-pad"
-                value={mobile}
-                onChangeText={setMobile}
-              />
-            </View>
-
-            {/* Email Address */}
-            <Text style={styles.inputLabel}>Email Address *</Text>
-            <View style={styles.inputWrapper}>
-              <Mail size={18} color={COLORS.primary} style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="Enter email address"
-                placeholderTextColor={COLORS.textMuted}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                value={email}
-                onChangeText={setEmail}
-              />
-            </View>
-
-            {/* Address */}
-            <Text style={styles.inputLabel}>Address</Text>
-            <View style={styles.inputWrapper}>
-              <MapPin size={18} color={COLORS.primary} style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="Enter street, area & pincode"
-                placeholderTextColor={COLORS.textMuted}
-                value={address}
-                onChangeText={setAddress}
-              />
-            </View>
-
-            {/* Gender Selection */}
-            <Text style={styles.inputLabel}>Gender</Text>
-            <View style={styles.genderRow}>
-              {(['Female', 'Male', 'Other'] as const).map((g) => {
-                const isSelected = gender === g;
-                return (
-                  <TouchableOpacity
-                    key={g}
-                    style={[styles.genderPill, isSelected && styles.selectedGenderPill]}
-                    onPress={() => setGender(g)}
-                    activeOpacity={0.8}
-                  >
-                    {isSelected && <Check size={14} color={COLORS.white} />}
-                    <Text
-                      style={[
-                        styles.genderText,
-                        isSelected && styles.selectedGenderText,
-                      ]}
-                    >
-                      {g}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Date of Birth */}
-            <Text style={styles.inputLabel}>Date of Birth (DD/MM/YYYY)</Text>
-            <View style={styles.inputWrapper}>
-              <Calendar size={18} color={COLORS.primary} style={styles.inputIcon} />
-              <TextInput
-                style={styles.input}
-                placeholder="DD/MM/YYYY"
-                placeholderTextColor={COLORS.textMuted}
-                value={dob}
-                onChangeText={setDob}
-              />
-            </View>
+          {/* Header Row */}
+          <View style={styles.headerRow}>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+              <ArrowLeft size={24} color={theme.card} />
+            </TouchableOpacity>
           </View>
 
-          {/* Submit Button */}
-          <TouchableOpacity
-            style={styles.submitButton}
-            onPress={handleSendOtp}
-            activeOpacity={0.85}
-          >
-            <Text style={styles.submitButtonText}>Create Account</Text>
-            <ArrowRight size={18} color={COLORS.white} />
-          </TouchableOpacity>
+          <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
+            {/* Header Section */}
+            <View style={styles.headerSection}>
+              <Text style={styles.brandName}>SERVICIFY</Text>
+              <Text style={styles.welcomeSubtitle}>
+                Create an account to continue
+              </Text>
+            </View>
+
+            {/* Form Container */}
+            <View style={styles.formContainer}>
+              <Text style={styles.welcomeTitle}>Sign Up</Text>
+
+              {errorMsg !== '' && (
+                <View style={styles.errorBanner}>
+                  <Text style={styles.errorText}>{errorMsg}</Text>
+                </View>
+              )}
+
+              <View style={styles.inputsSection}>
+                {/* Full Name */}
+                <Text style={styles.inputLabel}>Full Name *</Text>
+                <View style={styles.inputWrapper}>
+                  <User size={18} color={theme.textMuted} style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Enter your full name"
+                    placeholderTextColor={theme.textMuted}
+                    value={name}
+                    onChangeText={setName}
+                  />
+                </View>
+
+                {/* Mobile Number */}
+                <Text style={styles.inputLabel}>Mobile Number *</Text>
+                <View style={styles.inputWrapper}>
+                  <Phone size={18} color={theme.textMuted} style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Enter 10-digit mobile number"
+                    placeholderTextColor={theme.textMuted}
+                    keyboardType="phone-pad"
+                    value={mobile}
+                    onChangeText={setMobile}
+                  />
+                </View>
+
+                {/* Email Address */}
+                <Text style={styles.inputLabel}>Email Address *</Text>
+                <View style={styles.inputWrapper}>
+                  <Mail size={18} color={theme.textMuted} style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Enter email address"
+                    placeholderTextColor={theme.textMuted}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    value={email}
+                    onChangeText={setEmail}
+                  />
+                </View>
+
+                {/* Address */}
+                <Text style={styles.inputLabel}>Address</Text>
+                <View style={styles.inputWrapper}>
+                  <MapPin size={18} color={theme.textMuted} style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Enter street, area & pincode"
+                    placeholderTextColor={theme.textMuted}
+                    value={address}
+                    onChangeText={setAddress}
+                  />
+                </View>
+
+                {/* Gender Selection */}
+                <Text style={styles.inputLabel}>Gender</Text>
+                <View style={styles.genderRow}>
+                  {(['Female', 'Male', 'Other'] as const).map((g) => {
+                    const isSelected = gender === g;
+                    return (
+                      <PressableScale
+                        key={g}
+                        style={[styles.genderPill, isSelected && styles.selectedGenderPill]}
+                        onPress={() => setGender(g)}
+                        scaleTo={0.9}
+                      >
+                        {isSelected && <Check size={14} color={theme.card} style={{ marginRight: 6 }} />}
+                        <Text style={[styles.genderText, isSelected && styles.selectedGenderText]}>
+                          {g}
+                        </Text>
+                      </PressableScale>
+                    );
+                  })}
+                </View>
+
+                {/* Date of Birth */}
+                <Text style={styles.inputLabel}>Date of Birth (DD/MM/YYYY)</Text>
+                <View style={styles.inputWrapper}>
+                  <Calendar size={18} color={theme.textMuted} style={styles.inputIcon} />
+                  <TextInput
+                    style={styles.input}
+                    placeholder="DD/MM/YYYY"
+                    placeholderTextColor={theme.textMuted}
+                    value={dob}
+                    onChangeText={setDob}
+                  />
+                </View>
+              </View>
+
+              {/* Submit Button */}
+              <PressableScale
+                style={styles.submitButton}
+                onPress={handleSendOtp}
+              >
+                <Text style={styles.submitButtonText}>Create Account</Text>
+                <ArrowRight size={18} color={theme.card} />
+              </PressableScale>
+            </View>
+          </Animated.View>
         </ScrollView>
-      </Animated.View>
       </KeyboardAvoidingView>
-    </LinearGradient>
+    </View>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: theme.background,
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 10,
     paddingBottom: 40,
   },
   headerRow: {
-    marginBottom: 10,
+    marginBottom: 20,
   },
   backButton: {
     padding: 8,
@@ -234,92 +260,83 @@ const styles = StyleSheet.create({
   },
   headerSection: {
     alignItems: 'center',
-    marginBottom: 20,
-  },
-  logoBadge: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: COLORS.primaryBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: COLORS.primary,
-    marginBottom: 10,
-  },
-  logoIcon: {
-    fontSize: 28,
+    marginBottom: 32,
   },
   brandName: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '900',
-    color: COLORS.primary,
+    color: theme.card,
     letterSpacing: 2,
-  },
-  welcomeTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    marginTop: 6,
+    marginBottom: 4,
   },
   welcomeSubtitle: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.85)',
     textAlign: 'center',
-    marginTop: 4,
-    paddingHorizontal: 16,
+  },
+  formContainer: {
+    backgroundColor: theme.card,
+    borderRadius: 32,
+    padding: 24,
+    ...SHADOWS.medium,
+    shadowColor: theme.primary,
+    shadowOpacity: theme.isDark ? 0 : 0.1,
+    elevation: theme.isDark ? 0 : 4,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+  },
+  welcomeTitle: {
+    fontSize: 24,
+    fontWeight: '900',
+    color: theme.textPrimary,
+    marginBottom: 20,
+    textAlign: 'center',
+    letterSpacing: -0.5,
   },
   errorBanner: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: theme.isDark ? 'rgba(239,68,68,0.1)' : '#FEF2F2',
     padding: 12,
     borderRadius: 12,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: COLORS.danger,
+    marginBottom: 16,
   },
   errorText: {
     fontSize: 13,
-    color: COLORS.danger,
+    color: theme.error,
     textAlign: 'center',
     fontWeight: '600',
   },
-  formCard: {
-    backgroundColor: COLORS.white,
-    padding: 18,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    marginBottom: 20,
-    ...SHADOWS.small,
+  inputsSection: {
+    marginBottom: 24,
   },
   inputLabel: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.textPrimary,
-    marginBottom: 6,
-    marginTop: 10,
+    color: theme.textPrimary,
+    marginBottom: 8,
+    marginTop: 12,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.background,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 48,
+    backgroundColor: theme.isDark ? theme.background : '#F9FAFB',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    height: 56,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: theme.border,
   },
   inputIcon: {
-    marginRight: 10,
+    marginRight: 12,
   },
   input: {
     flex: 1,
-    fontSize: 14,
-    color: COLORS.textPrimary,
+    fontSize: 15,
+    fontWeight: '500',
+    color: theme.textPrimary,
   },
   genderRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 12,
     marginTop: 4,
     marginBottom: 6,
   },
@@ -328,38 +345,40 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-    height: 42,
-    borderRadius: 10,
-    backgroundColor: COLORS.background,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: theme.isDark ? theme.background : '#F9FAFB',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: theme.border,
   },
   selectedGenderPill: {
-    backgroundColor: COLORS.primary,
-    borderColor: COLORS.primary,
+    backgroundColor: theme.primary,
+    borderColor: theme.primary,
   },
   genderText: {
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '600',
-    color: COLORS.textPrimary,
+    color: theme.textPrimary,
   },
   selectedGenderText: {
-    color: COLORS.white,
+    color: theme.card,
   },
   submitButton: {
-    backgroundColor: COLORS.primary,
-    height: 52,
-    borderRadius: 14,
+    backgroundColor: theme.primary,
+    height: 56,
+    borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
     ...SHADOWS.medium,
+    shadowColor: theme.primary,
+    shadowOpacity: theme.isDark ? 0 : 0.3,
+    elevation: theme.isDark ? 0 : 4,
   },
   submitButtonText: {
     fontSize: 16,
-    fontWeight: '700',
-    color: COLORS.white,
+    fontWeight: '800',
+    color: theme.card,
   },
 });

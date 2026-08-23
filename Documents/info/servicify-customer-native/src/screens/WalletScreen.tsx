@@ -4,13 +4,15 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   ActivityIndicator,
   Animated,
+  Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Wallet, ArrowDownLeft, ArrowUpRight, Plus, AlertCircle } from 'lucide-react-native';
-import { COLORS, SHADOWS } from '../theme/colors';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Wallet, ArrowDownLeft, ArrowUpRight, Plus, AlertCircle, Send, QrCode, CreditCard } from 'lucide-react-native';
+import { useTheme } from '../theme/ThemeContext';
+import { ThemeColors, SHADOWS } from '../theme/colors';
 import { fetchWalletDetails } from '../services/api';
 
 interface Transaction {
@@ -26,14 +28,37 @@ interface WalletData {
   transactions: Transaction[];
 }
 
+
+// Reusable Spring Button
+const PressableScale = ({ children, onPress, style, scaleTo = 0.95 }: any) => {
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+  return (
+    <Pressable
+      onPressIn={() => Animated.spring(scaleAnim, { toValue: scaleTo, useNativeDriver: true, speed: 20, bounciness: 8 }).start()}
+      onPressOut={() => Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 8 }).start()}
+      onPress={onPress}
+    >
+      <Animated.View style={[style, { transform: [{ scale: scaleAnim }] }]}>
+        {children}
+      </Animated.View>
+    </Pressable>
+  );
+};
+
 export const WalletScreen: React.FC = () => {
+  const { theme } = useTheme();
+  const styles = React.useMemo(() => createStyles(theme), [theme]);
   const insets = useSafeAreaInsets();
   const [data, setData] = useState<WalletData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
 
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(20)).current;
+  // Animations
+  const headerOpacity = useRef(new Animated.Value(0)).current;
+  const cardTranslateY = useRef(new Animated.Value(40)).current;
+  const listOpacities = useRef([...Array(20)].map(() => new Animated.Value(0))).current;
+  const listTranslate = useRef([...Array(20)].map(() => new Animated.Value(20))).current;
+  const cardFloat = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     loadWalletData();
@@ -47,17 +72,26 @@ export const WalletScreen: React.FC = () => {
       setData(response as WalletData);
 
       Animated.parallel([
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 400,
-          useNativeDriver: true,
-        }),
-        Animated.timing(slideAnim, {
-          toValue: 0,
-          duration: 400,
-          useNativeDriver: true,
-        }),
+        Animated.timing(headerOpacity, { toValue: 1, duration: 400, useNativeDriver: true }),
+        Animated.spring(cardTranslateY, { toValue: 0, tension: 40, friction: 8, useNativeDriver: true }),
       ]).start();
+
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(cardFloat, { toValue: -6, duration: 2500, useNativeDriver: true }),
+          Animated.timing(cardFloat, { toValue: 0, duration: 2500, useNativeDriver: true }),
+        ])
+      ).start();
+
+      const animations = (response as WalletData).transactions.map((_, i) => {
+        if (i >= 20) return null;
+        return Animated.parallel([
+          Animated.timing(listOpacities[i], { toValue: 1, duration: 400, delay: i * 50, useNativeDriver: true }),
+          Animated.spring(listTranslate[i], { toValue: 0, tension: 40, friction: 7, delay: i * 50, useNativeDriver: true }),
+        ]);
+      }).filter(Boolean) as Animated.CompositeAnimation[];
+
+      Animated.parallel(animations).start();
     } catch (err) {
       setError('Failed to load wallet details.');
     } finally {
@@ -69,8 +103,8 @@ export const WalletScreen: React.FC = () => {
     if (isLoading) {
       return (
         <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={COLORS.primary} />
-          <Text style={styles.loadingText}>Fetching balance...</Text>
+          <ActivityIndicator size="large" color={theme.secondary} />
+          <Text style={styles.loadingText}>Securely fetching balance...</Text>
         </View>
       );
     }
@@ -78,57 +112,95 @@ export const WalletScreen: React.FC = () => {
     if (error || !data) {
       return (
         <View style={styles.centerContainer}>
-          <AlertCircle size={48} color={COLORS.danger} style={{ marginBottom: 12 }} />
+          <AlertCircle size={48} color={theme.error} style={{ marginBottom: 12 }} />
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.retryButton} onPress={loadWalletData}>
+          <PressableScale style={styles.retryButton} onPress={loadWalletData}>
             <Text style={styles.retryButtonText}>Retry</Text>
-          </TouchableOpacity>
+          </PressableScale>
         </View>
       );
     }
 
     return (
-      <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
-        <ScrollView
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.scrollContent}
-        >
-          {/* Balance Card */}
-          <View style={styles.balanceCard}>
-            <View style={styles.balanceHeader}>
-              <Text style={styles.balanceLabel}>Total Balance</Text>
-              <Wallet size={20} color={COLORS.white} opacity={0.8} />
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.scrollContent}
+      >
+        {/* Virtual Card */}
+        <Animated.View style={{ transform: [{ translateY: cardTranslateY }] }}>
+          <PressableScale style={styles.cardContainer}>
+            <LinearGradient
+              colors={['#1E1B4B', '#4338CA']} // Deep Fintech Blue/Indigo
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.balanceCard}
+            >
+              <Animated.View style={{ transform: [{ translateY: cardFloat }] }}>
+                <View style={styles.balanceHeader}>
+                  <Text style={styles.balanceLabel}>Total Balance</Text>
+                  <CreditCard size={24} color="rgba(255,255,255,0.7)" />
+                </View>
+                <Text style={styles.balanceAmount}>₹{data.balance.toLocaleString('en-IN')}</Text>
+                
+                <View style={styles.cardBottomRow}>
+                  <Text style={styles.cardInfo}>Servicify Pay</Text>
+                  <Text style={styles.cardInfo}>**** 4829</Text>
+                </View>
+              </Animated.View>
+            </LinearGradient>
+          </PressableScale>
+        </Animated.View>
+
+        {/* Quick Actions */}
+        <View style={styles.quickActions}>
+          <PressableScale style={styles.actionBtn}>
+            <View style={styles.actionIconBg}>
+              <Plus size={24} color={theme.secondary} />
             </View>
-            <Text style={styles.balanceAmount}>₹{data.balance}</Text>
-            
-            <TouchableOpacity style={styles.addMoneyButton} activeOpacity={0.85}>
-              <Plus size={16} color={COLORS.primary} />
-              <Text style={styles.addMoneyText}>Add Money</Text>
-            </TouchableOpacity>
-          </View>
+            <Text style={styles.actionText}>Add</Text>
+          </PressableScale>
+          
+          <PressableScale style={styles.actionBtn}>
+            <View style={styles.actionIconBg}>
+              <Send size={24} color={theme.secondary} />
+            </View>
+            <Text style={styles.actionText}>Send</Text>
+          </PressableScale>
 
-          {/* Transactions Header */}
+          <PressableScale style={styles.actionBtn}>
+            <View style={styles.actionIconBg}>
+              <QrCode size={24} color={theme.secondary} />
+            </View>
+            <Text style={styles.actionText}>Scan</Text>
+          </PressableScale>
+        </View>
+
+        {/* Transactions Header */}
+        <View style={styles.sectionHeader}>
           <Text style={styles.sectionTitle}>Recent Transactions</Text>
+          <Text style={styles.seeAllText}>See All</Text>
+        </View>
 
-          {/* Transactions List */}
-          <View style={styles.transactionsContainer}>
-            {data.transactions.map((txn, index) => (
-              <View 
+        {/* Transactions List */}
+        <View style={styles.transactionsContainer}>
+          {data.transactions.map((txn, index) => {
+            const i = index < 20 ? index : 19;
+            const isCredit = txn.type === 'credit';
+            return (
+              <Animated.View 
                 key={txn.id} 
                 style={[
                   styles.transactionRow, 
-                  index === data.transactions.length - 1 && styles.lastTransactionRow
+                  index === data.transactions.length - 1 && styles.lastTransactionRow,
+                  { opacity: listOpacities[i], transform: [{ translateY: listTranslate[i] }] }
                 ]}
               >
                 <View style={styles.txnLeft}>
-                  <View style={[
-                    styles.iconCircle,
-                    txn.type === 'credit' ? styles.creditIcon : styles.debitIcon
-                  ]}>
-                    {txn.type === 'credit' ? (
-                      <ArrowDownLeft size={16} color="#059669" />
+                  <View style={[styles.iconCircle, isCredit ? styles.creditIcon : styles.debitIcon]}>
+                    {isCredit ? (
+                      <ArrowDownLeft size={20} color={theme.accent} />
                     ) : (
-                      <ArrowUpRight size={16} color="#DC2626" />
+                      <ArrowUpRight size={20} color={theme.error} />
                     )}
                   </View>
                   <View style={styles.txnInfo}>
@@ -137,46 +209,42 @@ export const WalletScreen: React.FC = () => {
                   </View>
                 </View>
                 
-                <Text style={[
-                  styles.txnAmount,
-                  txn.type === 'credit' ? styles.amountCredit : styles.amountDebit
-                ]}>
-                  {txn.type === 'credit' ? '+' : ''}₹{Math.abs(txn.amount)}
+                <Text style={[styles.txnAmount, isCredit ? styles.amountCredit : styles.amountDebit]}>
+                  {isCredit ? '+' : ''}₹{Math.abs(txn.amount).toLocaleString('en-IN')}
                 </Text>
-              </View>
-            ))}
-          </View>
-        </ScrollView>
-      </Animated.View>
+              </Animated.View>
+            );
+          })}
+        </View>
+      </ScrollView>
     );
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <View style={styles.headerWrapper}>
+    <View style={styles.container}>
+      <Animated.View style={[styles.header, { paddingTop: insets.top + 16, opacity: headerOpacity }]}>
         <Text style={styles.headerTitle}>Wallet</Text>
-      </View>
+      </Animated.View>
       {renderContent()}
     </View>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.background,
+    backgroundColor: theme.background,
   },
-  headerWrapper: {
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    backgroundColor: COLORS.white,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderLight,
+  header: {
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    backgroundColor: theme.background,
   },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
+    fontSize: 28,
+    fontWeight: '900',
+    color: theme.primary,
+    letterSpacing: -0.5,
   },
   centerContainer: {
     flex: 1,
@@ -185,84 +253,134 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   loadingText: {
-    marginTop: 12,
+    marginTop: 16,
     fontSize: 14,
-    color: COLORS.textSecondary,
+    color: theme.textMuted,
     fontWeight: '600',
   },
   errorText: {
-    fontSize: 14,
-    color: COLORS.danger,
+    fontSize: 15,
+    color: theme.textPrimary,
     textAlign: 'center',
-    marginBottom: 16,
-    lineHeight: 20,
+    marginBottom: 20,
+    fontWeight: '500',
   },
   retryButton: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-    borderRadius: 8,
+    backgroundColor: theme.primary,
+    paddingHorizontal: 32,
+    paddingVertical: 14,
+    borderRadius: 16,
   },
   retryButtonText: {
-    color: COLORS.white,
+    color: theme.card,
     fontWeight: '700',
+    fontSize: 15,
   },
   scrollContent: {
-    padding: 16,
-    paddingBottom: 40,
+    paddingTop: 8,
+    paddingBottom: 120, // tab bar clearance
   },
-  balanceCard: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 20,
-    padding: 20,
+  cardContainer: {
+    marginHorizontal: 20,
     marginBottom: 24,
     ...SHADOWS.medium,
+    shadowOpacity: theme.isDark ? 0 : 0.1,
+    elevation: theme.isDark ? 0 : 4,
+    shadowColor: '#4338CA',
+    shadowOpacity: 0.3,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+  },
+  balanceCard: {
+    borderRadius: 24,
+    padding: 24,
+    height: 180,
+    justifyContent: 'space-between',
   },
   balanceHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 8,
+    alignItems: 'flex-start',
+    marginBottom: 12,
   },
   balanceLabel: {
     fontSize: 14,
-    color: COLORS.white,
-    opacity: 0.9,
+    color: 'rgba(255,255,255,0.8)',
+    fontWeight: '500',
+    letterSpacing: 0.5,
   },
   balanceAmount: {
-    fontSize: 32,
+    fontSize: 38,
     fontWeight: '900',
-    color: COLORS.white,
-    marginBottom: 20,
+    color: theme.card,
+    letterSpacing: -1,
   },
-  addMoneyButton: {
-    backgroundColor: COLORS.white,
+  cardBottomRow: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 12,
-    borderRadius: 12,
+    marginTop: 'auto',
+  },
+  cardInfo: {
+    color: 'rgba(255,255,255,0.7)',
+    fontSize: 13,
+    fontWeight: '600',
+    letterSpacing: 1,
+  },
+  quickActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-evenly',
+    paddingHorizontal: 20,
+    marginBottom: 32,
+  },
+  actionBtn: {
+    alignItems: 'center',
     gap: 8,
   },
-  addMoneyText: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: COLORS.primary,
+  actionIconBg: {
+    width: 60,
+    height: 60,
+    borderRadius: 24, // squircle
+    backgroundColor: theme.card,
+    justifyContent: 'center',
+    alignItems: 'center',
+    ...SHADOWS.small,
+    shadowOpacity: theme.isDark ? 0 : 0.1,
+    elevation: theme.isDark ? 0 : 4,
+    shadowOpacity: 0.05,
+  },
+  actionText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: theme.textPrimary,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    marginBottom: 16,
   },
   sectionTitle: {
-    fontSize: 16,
+    fontSize: 20,
     fontWeight: '800',
-    color: COLORS.textPrimary,
-    marginBottom: 12,
-    marginLeft: 4,
+    color: theme.textPrimary,
+    letterSpacing: -0.5,
+  },
+  seeAllText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: theme.secondary,
   },
   transactionsContainer: {
-    backgroundColor: COLORS.white,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
+    backgroundColor: theme.card,
+    borderRadius: 24,
+    marginHorizontal: 20,
     paddingHorizontal: 16,
     ...SHADOWS.small,
+    shadowOpacity: theme.isDark ? 0 : 0.1,
+    elevation: theme.isDark ? 0 : 4,
+    shadowOpacity: 0.03,
   },
   transactionRow: {
     flexDirection: 'row',
@@ -270,7 +388,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: 16,
     borderBottomWidth: 1,
-    borderBottomColor: COLORS.borderLight,
+    borderBottomColor: '#F3F4F6',
   },
   lastTransactionRow: {
     borderBottomWidth: 0,
@@ -278,42 +396,44 @@ const styles = StyleSheet.create({
   txnLeft: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
+    gap: 16,
   },
   iconCircle: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
   creditIcon: {
-    backgroundColor: '#D1FAE5',
+    backgroundColor: '#ECFDF5',
   },
   debitIcon: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: '#FEF2F2',
   },
   txnInfo: {
     justifyContent: 'center',
   },
   txnTitle: {
-    fontSize: 14,
+    fontSize: 15,
     fontWeight: '700',
-    color: COLORS.textPrimary,
-    marginBottom: 2,
+    color: theme.textPrimary,
+    marginBottom: 4,
   },
   txnDate: {
     fontSize: 12,
-    color: COLORS.textSecondary,
+    color: theme.textMuted,
+    fontWeight: '500',
   },
   txnAmount: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: '800',
+    letterSpacing: -0.5,
   },
   amountCredit: {
-    color: '#059669',
+    color: theme.accent,
   },
   amountDebit: {
-    color: COLORS.textPrimary,
+    color: theme.textPrimary,
   },
 });

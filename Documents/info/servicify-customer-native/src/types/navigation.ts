@@ -12,6 +12,7 @@ export type RootStackParamList = {
     demoOtp: string;
   };
   MainTabs: undefined;
+  Notifications: undefined;
   ServiceDetails: {
     serviceId: string;
     title: string;

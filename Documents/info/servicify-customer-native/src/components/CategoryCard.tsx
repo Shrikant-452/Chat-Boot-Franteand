@@ -1,7 +1,8 @@
 import React from 'react';
 import { TouchableOpacity, Text, StyleSheet, View } from 'react-native';
 import { Zap, Droplet, Wind, Sparkles, Hammer, Paintbrush } from 'lucide-react-native';
-import { COLORS } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
+import { ThemeColors } from '../theme/colors';
 import { Category } from '../mock/mockData';
 
 interface CategoryCardProps {
@@ -10,9 +11,12 @@ interface CategoryCardProps {
 }
 
 export const CategoryCard: React.FC<CategoryCardProps> = ({ category, onPress }) => {
+  const { theme } = useTheme();
+  const styles = React.useMemo(() => createStyles(theme), [theme]);
+
   const renderIcon = () => {
     const size = 22;
-    const color = COLORS.primary;
+    const color = theme.primary;
     switch (category.iconName) {
       case 'zap':
         return <Zap size={size} color={color} />;
@@ -33,7 +37,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, onPress })
 
   return (
     <TouchableOpacity style={styles.container} onPress={onPress} activeOpacity={0.75}>
-      <View style={[styles.iconCircle, { backgroundColor: category.iconBg }]}>
+      <View style={[styles.iconCircle, { backgroundColor: theme.isDark ? 'rgba(129, 140, 248, 0.15)' : category.iconBg }]}>
         {renderIcon()}
       </View>
       <Text style={styles.label} numberOfLines={1}>
@@ -43,7 +47,7 @@ export const CategoryCard: React.FC<CategoryCardProps> = ({ category, onPress })
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: ThemeColors) => StyleSheet.create({
   container: {
     alignItems: 'center',
     width: '30%',
@@ -60,7 +64,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.textPrimary,
+    color: theme.textPrimary,
     textAlign: 'center',
   },
 });

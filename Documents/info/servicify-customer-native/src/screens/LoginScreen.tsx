@@ -5,21 +5,42 @@ import {
   StyleSheet,
   ScrollView,
   TextInput,
-  TouchableOpacity,
   KeyboardAvoidingView,
   Platform,
   Animated,
+  Pressable,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { Phone, Mail, Lock, ArrowRight, UserPlus } from 'lucide-react-native';
-import { COLORS, SHADOWS } from '../theme/colors';
+import { Phone, Mail, Lock, ArrowRight, UserPlus, Sparkles } from 'lucide-react-native';
 import { RootStackParamList } from '../types/navigation';
+import { useTheme } from '../theme/ThemeContext';
+import { ThemeColors, SHADOWS } from '../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Login'>;
 
+
+// Reusable Spring Button
+const PressableScale = ({ children, onPress, style, scaleTo = 0.96 }: any) => {
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+  return (
+    <Pressable
+      onPressIn={() => Animated.spring(scaleAnim, { toValue: scaleTo, useNativeDriver: true, speed: 20, bounciness: 8 }).start()}
+      onPressOut={() => Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 8 }).start()}
+      onPress={onPress}
+    >
+      <Animated.View style={[style, { transform: [{ scale: scaleAnim }] }]}>
+        {children}
+      </Animated.View>
+    </Pressable>
+  );
+};
+
 export const LoginScreen: React.FC<Props> = ({ navigation }) => {
+  const { theme } = useTheme();
+  const styles = React.useMemo(() => createStyles(theme), [theme]);
+
   const insets = useSafeAreaInsets();
   
   const [loginMethod, setLoginMethod] = useState<'mobile' | 'email'>('mobile');
@@ -38,9 +59,10 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
         duration: 800,
         useNativeDriver: true,
       }),
-      Animated.timing(slideAnim, {
+      Animated.spring(slideAnim, {
         toValue: 0,
-        duration: 800,
+        tension: 40,
+        friction: 8,
         useNativeDriver: true,
       }),
     ]).start();
@@ -69,274 +91,289 @@ export const LoginScreen: React.FC<Props> = ({ navigation }) => {
         return;
       }
       setErrorMsg('');
-      // Mock direct login for email/password
       navigation.replace('MainTabs');
     }
   };
 
   return (
-    <LinearGradient colors={['#E6F4F1', '#FFFFFF']} style={[styles.container, { paddingTop: insets.top }]}>
+    <View style={styles.container}>
+      {/* Background Gradient Header */}
+      <LinearGradient
+        colors={[theme.primary, theme.secondary]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[StyleSheet.absoluteFillObject, { height: '40%' }]}
+      />
+
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={{ flex: 1 }}
       >
-        <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            contentContainerStyle={styles.scrollContent}
-          >
-            {/* Header & Logo */}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={[styles.scrollContent, { paddingTop: insets.top + 40 }]}
+        >
+          <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
+            
+            {/* Header Section */}
             <View style={styles.headerSection}>
               <View style={styles.logoBadge}>
-                <Text style={styles.logoIcon}>🛠️</Text>
+                <Sparkles size={32} color={theme.primary} />
               </View>
               <Text style={styles.brandName}>SERVICIFY</Text>
-              <Text style={styles.welcomeTitle}>Welcome Back</Text>
               <Text style={styles.welcomeSubtitle}>
-                Log in to book verified home services instantly.
+                Premium home services at your fingertips.
               </Text>
             </View>
 
-            {errorMsg !== '' && (
-              <View style={styles.errorBanner}>
-                <Text style={styles.errorText}>{errorMsg}</Text>
-              </View>
-            )}
+            {/* Main Form Card */}
+            <View style={styles.formContainer}>
+              <Text style={styles.welcomeTitle}>Welcome Back</Text>
 
-            {/* Toggle Login Method */}
-            <View style={styles.toggleContainer}>
-              <TouchableOpacity
-                style={[styles.toggleBtn, loginMethod === 'mobile' && styles.activeToggle]}
-                onPress={() => { setLoginMethod('mobile'); setErrorMsg(''); }}
-              >
-                <Text style={[styles.toggleText, loginMethod === 'mobile' && styles.activeToggleText]}>
-                  Mobile
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.toggleBtn, loginMethod === 'email' && styles.activeToggle]}
-                onPress={() => { setLoginMethod('email'); setErrorMsg(''); }}
-              >
-                <Text style={[styles.toggleText, loginMethod === 'email' && styles.activeToggleText]}>
-                  Email
-                </Text>
-              </TouchableOpacity>
-            </View>
-
-            {/* Form Card */}
-            <View style={styles.formCard}>
-              {loginMethod === 'mobile' ? (
-                <>
-                  <Text style={styles.inputLabel}>Mobile Number</Text>
-                  <View style={styles.inputWrapper}>
-                    <Phone size={18} color={COLORS.primary} style={styles.inputIcon} />
-                    <TextInput
-                      style={styles.input}
-                      placeholder="Enter 10-digit mobile number"
-                      placeholderTextColor={COLORS.textMuted}
-                      keyboardType="phone-pad"
-                      value={mobile}
-                      onChangeText={setMobile}
-                    />
-                  </View>
-                </>
-              ) : (
-                <>
-                  <Text style={styles.inputLabel}>Email Address</Text>
-                  <View style={styles.inputWrapper}>
-                    <Mail size={18} color={COLORS.primary} style={styles.inputIcon} />
-                    <TextInput
-                      style={styles.input}
-                      placeholder="Enter email address"
-                      placeholderTextColor={COLORS.textMuted}
-                      keyboardType="email-address"
-                      autoCapitalize="none"
-                      value={email}
-                      onChangeText={setEmail}
-                    />
-                  </View>
-                  <Text style={styles.inputLabel}>Password</Text>
-                  <View style={styles.inputWrapper}>
-                    <Lock size={18} color={COLORS.primary} style={styles.inputIcon} />
-                    <TextInput
-                      style={styles.input}
-                      placeholder="Enter your password"
-                      placeholderTextColor={COLORS.textMuted}
-                      secureTextEntry
-                      value={password}
-                      onChangeText={setPassword}
-                    />
-                  </View>
-                </>
+              {errorMsg !== '' && (
+                <View style={styles.errorBanner}>
+                  <Text style={styles.errorText}>{errorMsg}</Text>
+                </View>
               )}
+
+              {/* Toggle Login Method */}
+              <View style={styles.toggleContainer}>
+                <Pressable
+                  style={[styles.toggleBtn, loginMethod === 'mobile' && styles.activeToggle]}
+                  onPress={() => { setLoginMethod('mobile'); setErrorMsg(''); }}
+                >
+                  <Text style={[styles.toggleText, loginMethod === 'mobile' && styles.activeToggleText]}>
+                    Mobile
+                  </Text>
+                </Pressable>
+                <Pressable
+                  style={[styles.toggleBtn, loginMethod === 'email' && styles.activeToggle]}
+                  onPress={() => { setLoginMethod('email'); setErrorMsg(''); }}
+                >
+                  <Text style={[styles.toggleText, loginMethod === 'email' && styles.activeToggleText]}>
+                    Email
+                  </Text>
+                </Pressable>
+              </View>
+
+              <View style={styles.inputsSection}>
+                {loginMethod === 'mobile' ? (
+                  <>
+                    <Text style={styles.inputLabel}>Mobile Number</Text>
+                    <View style={styles.inputWrapper}>
+                      <Phone size={18} color={theme.textMuted} style={styles.inputIcon} />
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Enter 10-digit mobile number"
+                        placeholderTextColor={theme.textMuted}
+                        keyboardType="phone-pad"
+                        value={mobile}
+                        onChangeText={setMobile}
+                      />
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <Text style={styles.inputLabel}>Email Address</Text>
+                    <View style={styles.inputWrapper}>
+                      <Mail size={18} color={theme.textMuted} style={styles.inputIcon} />
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Enter email address"
+                        placeholderTextColor={theme.textMuted}
+                        keyboardType="email-address"
+                        autoCapitalize="none"
+                        value={email}
+                        onChangeText={setEmail}
+                      />
+                    </View>
+                    <Text style={styles.inputLabel}>Password</Text>
+                    <View style={styles.inputWrapper}>
+                      <Lock size={18} color={theme.textMuted} style={styles.inputIcon} />
+                      <TextInput
+                        style={styles.input}
+                        placeholder="Enter your password"
+                        placeholderTextColor={theme.textMuted}
+                        secureTextEntry
+                        value={password}
+                        onChangeText={setPassword}
+                      />
+                    </View>
+                  </>
+                )}
+              </View>
+
+              {/* Submit Button */}
+              <PressableScale
+                style={styles.submitButton}
+                onPress={handleLogin}
+              >
+                <Text style={styles.submitButtonText}>
+                  {loginMethod === 'mobile' ? 'Send OTP' : 'Login'}
+                </Text>
+                <ArrowRight size={18} color={theme.card} />
+              </PressableScale>
+
+              {/* Sign Up Link */}
+              <PressableScale
+                style={styles.signupButton}
+                onPress={() => navigation.navigate('Signup')}
+              >
+                <UserPlus size={18} color={theme.primary} />
+                <Text style={styles.signupButtonText}>New user? Sign up here</Text>
+              </PressableScale>
             </View>
 
-            {/* Submit Button */}
-            <TouchableOpacity
-              style={styles.submitButton}
-              onPress={handleLogin}
-              activeOpacity={0.85}
-            >
-              <Text style={styles.submitButtonText}>
-                {loginMethod === 'mobile' ? 'Send OTP' : 'Login'}
-              </Text>
-              <ArrowRight size={18} color={COLORS.white} />
-            </TouchableOpacity>
-
-            {/* Sign Up Link */}
-            <TouchableOpacity
-              style={styles.signupButton}
-              onPress={() => navigation.navigate('Signup')}
-              activeOpacity={0.85}
-            >
-              <UserPlus size={18} color={COLORS.primary} />
-              <Text style={styles.signupButtonText}>New user? Sign up here</Text>
-            </TouchableOpacity>
-
-          </ScrollView>
-        </Animated.View>
+          </Animated.View>
+        </ScrollView>
       </KeyboardAvoidingView>
-    </LinearGradient>
+    </View>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
+    backgroundColor: theme.background,
   },
   scrollContent: {
     paddingHorizontal: 20,
-    paddingTop: 30,
     paddingBottom: 40,
   },
   headerSection: {
     alignItems: 'center',
-    marginBottom: 30,
+    marginBottom: 32,
   },
   logoBadge: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    backgroundColor: COLORS.primaryBg,
+    width: 68,
+    height: 68,
+    borderRadius: 34,
+    backgroundColor: theme.card,
     alignItems: 'center',
     justifyContent: 'center',
-    borderWidth: 2,
-    borderColor: COLORS.primary,
-    marginBottom: 10,
-  },
-  logoIcon: {
-    fontSize: 28,
+    marginBottom: 12,
+    ...SHADOWS.medium,
+    shadowOpacity: theme.isDark ? 0 : 0.1,
+    elevation: theme.isDark ? 0 : 4,
   },
   brandName: {
-    fontSize: 22,
+    fontSize: 24,
     fontWeight: '900',
-    color: COLORS.primary,
+    color: theme.card,
     letterSpacing: 2,
-  },
-  welcomeTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-    marginTop: 6,
+    marginBottom: 4,
   },
   welcomeSubtitle: {
     fontSize: 14,
-    color: COLORS.textSecondary,
+    color: 'rgba(255,255,255,0.85)',
     textAlign: 'center',
-    marginTop: 4,
-    paddingHorizontal: 16,
+  },
+  formContainer: {
+    backgroundColor: theme.card,
+    borderRadius: 32,
+    padding: 24,
+    ...SHADOWS.medium,
+    shadowColor: theme.primary,
+    shadowOpacity: theme.isDark ? 0 : 0.1,
+    elevation: theme.isDark ? 0 : 4,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+  },
+  welcomeTitle: {
+    fontSize: 24,
+    fontWeight: '900',
+    color: theme.textPrimary,
+    marginBottom: 20,
+    textAlign: 'center',
+    letterSpacing: -0.5,
   },
   toggleContainer: {
     flexDirection: 'row',
-    backgroundColor: COLORS.white,
-    borderRadius: 14,
+    backgroundColor: theme.isDark ? theme.background : '#F3F4F6',
+    borderRadius: 16,
     padding: 4,
-    marginBottom: 20,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    ...SHADOWS.small,
+    marginBottom: 24,
   },
   toggleBtn: {
     flex: 1,
-    paddingVertical: 10,
+    paddingVertical: 12,
     alignItems: 'center',
-    borderRadius: 10,
+    borderRadius: 12,
   },
   activeToggle: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: theme.card,
+    ...SHADOWS.small,
+    shadowOpacity: theme.isDark ? 0 : 0.05,
+    elevation: theme.isDark ? 0 : 2,
   },
   toggleText: {
     fontSize: 14,
     fontWeight: '600',
-    color: COLORS.textSecondary,
+    color: theme.textMuted,
   },
   activeToggleText: {
-    color: COLORS.white,
-    fontWeight: '700',
+    color: theme.textPrimary,
+    fontWeight: '800',
   },
   errorBanner: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: theme.isDark ? 'rgba(239,68,68,0.1)' : '#FEF2F2',
     padding: 12,
     borderRadius: 12,
-    marginBottom: 14,
-    borderWidth: 1,
-    borderColor: COLORS.danger,
+    marginBottom: 16,
   },
   errorText: {
     fontSize: 13,
-    color: COLORS.danger,
+    color: theme.error,
     textAlign: 'center',
     fontWeight: '600',
   },
-  formCard: {
-    backgroundColor: COLORS.white,
-    padding: 18,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    marginBottom: 20,
-    ...SHADOWS.small,
+  inputsSection: {
+    marginBottom: 24,
   },
   inputLabel: {
     fontSize: 13,
     fontWeight: '700',
-    color: COLORS.textPrimary,
-    marginBottom: 6,
-    marginTop: 10,
+    color: theme.textPrimary,
+    marginBottom: 8,
+    marginTop: 12,
   },
   inputWrapper: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.background,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    height: 50,
+    backgroundColor: theme.isDark ? theme.background : '#F9FAFB',
+    borderRadius: 16,
+    paddingHorizontal: 16,
+    height: 56,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: theme.border,
   },
   inputIcon: {
-    marginRight: 10,
+    marginRight: 12,
   },
   input: {
     flex: 1,
-    fontSize: 14,
-    color: COLORS.textPrimary,
+    fontSize: 15,
+    fontWeight: '500',
+    color: theme.textPrimary,
   },
   submitButton: {
-    backgroundColor: COLORS.primary,
-    height: 52,
-    borderRadius: 14,
+    backgroundColor: theme.primary,
+    height: 56,
+    borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 10,
     ...SHADOWS.medium,
-    marginBottom: 20,
+    shadowColor: theme.primary,
+    shadowOpacity: theme.isDark ? 0 : 0.3,
+    elevation: theme.isDark ? 0 : 4,
+    marginBottom: 16,
   },
   submitButtonText: {
     fontSize: 16,
-    fontWeight: '700',
-    color: COLORS.white,
+    fontWeight: '800',
+    color: theme.card,
   },
   signupButton: {
     flexDirection: 'row',
@@ -344,14 +381,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 14,
-    backgroundColor: COLORS.white,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    backgroundColor: theme.isDark ? 'rgba(79,70,229,0.1)' : '#EEF2FF',
+    borderRadius: 16,
   },
   signupButtonText: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '700',
-    color: COLORS.primary,
+    color: theme.primary,
   },
 });

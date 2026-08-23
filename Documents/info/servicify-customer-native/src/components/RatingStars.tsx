@@ -1,7 +1,7 @@
 import React from 'react';
 import { View, TouchableOpacity, StyleSheet } from 'react-native';
 import { Star } from 'lucide-react-native';
-import { COLORS } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
 
 interface RatingStarsProps {
   rating: number;
@@ -16,6 +16,7 @@ export const RatingStars: React.FC<RatingStarsProps> = ({
   size = 28,
   readOnly = false,
 }) => {
+  const { theme } = useTheme();
   const stars = [1, 2, 3, 4, 5];
 
   return (
@@ -42,8 +43,8 @@ export const RatingStars: React.FC<RatingStarsProps> = ({
           >
             <Star
               size={size}
-              color={isFilled ? COLORS.accentGold : COLORS.border}
-              fill={isFilled ? COLORS.accentGold : 'transparent'}
+              color={isFilled ? theme.accent : theme.border}
+              fill={isFilled ? theme.accent : 'transparent'}
             />
           </TouchableOpacity>
         );

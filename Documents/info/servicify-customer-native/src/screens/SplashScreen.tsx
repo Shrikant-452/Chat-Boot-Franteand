@@ -3,12 +3,16 @@ import { View, Text, StyleSheet, Image, TouchableOpacity, Animated } from 'react
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
 import { ShieldCheck, Award, Clock, Lock } from 'lucide-react-native';
-import { COLORS } from '../theme/colors';
 import { RootStackParamList } from '../types/navigation';
+import { useTheme } from '../theme/ThemeContext';
+import { ThemeColors, SHADOWS } from '../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Splash'>;
 
 export const SplashScreen: React.FC<Props> = ({ navigation }) => {
+  const { theme } = useTheme();
+  const styles = React.useMemo(() => createStyles(theme), [theme]);
+
   const insets = useSafeAreaInsets();
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const scaleAnim = useRef(new Animated.Value(0.95)).current;
@@ -65,19 +69,19 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
           {/* Badges */}
           <View style={styles.badgesGrid}>
             <View style={styles.badgeItem}>
-              <ShieldCheck size={20} color={COLORS.primary} />
+              <ShieldCheck size={20} color={theme.primary} />
               <Text style={styles.badgeText}>Verified Professionals</Text>
             </View>
             <View style={styles.badgeItem}>
-              <Award size={20} color={COLORS.primary} />
+              <Award size={20} color={theme.primary} />
               <Text style={styles.badgeText}>Affordable Pricing</Text>
             </View>
             <View style={styles.badgeItem}>
-              <Clock size={20} color={COLORS.primary} />
+              <Clock size={20} color={theme.primary} />
               <Text style={styles.badgeText}>On-time Service</Text>
             </View>
             <View style={styles.badgeItem}>
-              <Lock size={20} color={COLORS.primary} />
+              <Lock size={20} color={theme.primary} />
               <Text style={styles.badgeText}>Safe & Secure</Text>
             </View>
           </View>
@@ -96,10 +100,10 @@ export const SplashScreen: React.FC<Props> = ({ navigation }) => {
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: theme.card,
   },
   content: {
     flex: 1,
@@ -115,12 +119,12 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: COLORS.primaryBg,
+    backgroundColor: theme.primaryBg,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
     borderWidth: 2,
-    borderColor: COLORS.primary,
+    borderColor: theme.primary,
   },
   emblemIcon: {
     fontSize: 34,
@@ -128,13 +132,13 @@ const styles = StyleSheet.create({
   brandTitle: {
     fontSize: 26,
     fontWeight: '900',
-    color: COLORS.textPrimary,
+    color: theme.textPrimary,
     letterSpacing: 2,
   },
   brandTagline: {
     fontSize: 12,
     fontWeight: '600',
-    color: COLORS.primary,
+    color: theme.primary,
     marginTop: 4,
   },
   heroImage: {
@@ -144,22 +148,22 @@ const styles = StyleSheet.create({
     marginVertical: 14,
   },
   overviewContainer: {
-    backgroundColor: COLORS.background,
+    backgroundColor: theme.background,
     padding: 16,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: COLORS.borderLight,
+    borderColor: theme.borderLight,
   },
   overviewHeading: {
     fontSize: 13,
     fontWeight: '800',
-    color: COLORS.primary,
+    color: theme.primary,
     marginBottom: 6,
     letterSpacing: 1,
   },
   overviewText: {
     fontSize: 13,
-    color: COLORS.textSecondary,
+    color: theme.textSecondary,
     lineHeight: 18,
     marginBottom: 14,
   },
@@ -172,21 +176,21 @@ const styles = StyleSheet.create({
     width: '47%',
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.white,
+    backgroundColor: theme.card,
     padding: 10,
     borderRadius: 10,
     gap: 8,
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: theme.border,
   },
   badgeText: {
     fontSize: 11,
     fontWeight: '600',
-    color: COLORS.textPrimary,
+    color: theme.textPrimary,
     flex: 1,
   },
   getStartedButton: {
-    backgroundColor: COLORS.primary,
+    backgroundColor: theme.primary,
     height: 50,
     borderRadius: 14,
     alignItems: 'center',
@@ -196,6 +200,6 @@ const styles = StyleSheet.create({
   getStartedText: {
     fontSize: 15,
     fontWeight: '700',
-    color: COLORS.white,
+    color: theme.card,
   },
 });

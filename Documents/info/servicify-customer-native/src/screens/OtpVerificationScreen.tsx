@@ -3,248 +3,305 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   TextInput,
+  TouchableOpacity,
+  KeyboardAvoidingView,
+  Platform,
   Animated,
+  Pressable,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { KeyRound, CheckCircle2, RefreshCw } from 'lucide-react-native';
-import { Header } from '../components/Header';
-import { COLORS, SHADOWS } from '../theme/colors';
+import { ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react-native';
 import { RootStackParamList } from '../types/navigation';
+import { useTheme } from '../theme/ThemeContext';
+import { ThemeColors, SHADOWS } from '../theme/colors';
 
 type Props = NativeStackScreenProps<RootStackParamList, 'OtpVerification'>;
 
-export const OtpVerificationScreen: React.FC<Props> = ({ navigation, route }) => {
+
+const PressableScale = ({ children, onPress, style, scaleTo = 0.96, disabled = false }: any) => {
+  const scaleAnim = useRef(new Animated.Value(1)).current;
+  return (
+    <Pressable
+      disabled={disabled}
+      onPressIn={() => Animated.spring(scaleAnim, { toValue: scaleTo, useNativeDriver: true, speed: 20, bounciness: 8 }).start()}
+      onPressOut={() => Animated.spring(scaleAnim, { toValue: 1, useNativeDriver: true, speed: 20, bounciness: 8 }).start()}
+      onPress={onPress}
+    >
+      <Animated.View style={[style, { transform: [{ scale: scaleAnim }] }]}>
+        {children}
+      </Animated.View>
+    </Pressable>
+  );
+};
+
+export const OtpVerificationScreen: React.FC<Props> = ({ route, navigation }) => {
+  const { theme } = useTheme();
+  const styles = React.useMemo(() => createStyles(theme), [theme]);
+
   const insets = useSafeAreaInsets();
-  const { mobile, demoOtp = '1234' } = route.params;
+  const { name, mobile, demoOtp } = route.params;
 
   const [otp, setOtp] = useState('');
-  const [error, setError] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [isSuccess, setIsSuccess] = useState(false);
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(20)).current;
+  const slideAnim = useRef(new Animated.Value(30)).current;
 
   useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 600,
+        duration: 800,
         useNativeDriver: true,
       }),
-      Animated.timing(slideAnim, {
+      Animated.spring(slideAnim, {
         toValue: 0,
-        duration: 600,
+        tension: 40,
+        friction: 8,
         useNativeDriver: true,
       }),
     ]).start();
   }, [fadeAnim, slideAnim]);
 
-  const handleAutoFillDemoOtp = () => {
-    setOtp(demoOtp);
-    setError('');
-  };
-
   const handleVerify = () => {
     if (otp !== demoOtp) {
-      setError(`Invalid OTP! Please use demo OTP: ${demoOtp}`);
+      setErrorMsg('Invalid OTP. Please use the demo OTP shown above.');
       return;
     }
-    setError('');
-    // On OTP verification success, navigate directly to Home Dashboard
-    navigation.replace('MainTabs');
+    setErrorMsg('');
+    setIsSuccess(true);
+    
+    // Simulate API delay, then navigate
+    setTimeout(() => {
+      navigation.replace('MainTabs');
+    }, 1500);
   };
 
   return (
-    <View style={[styles.container, { paddingTop: insets.top }]}>
-      <Header
-        showBack
-        title="Verify OTP"
-        onBackPress={() => navigation.goBack()}
+    <View style={styles.container}>
+      <LinearGradient
+        colors={[theme.primary, theme.secondary]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[StyleSheet.absoluteFillObject, { height: '35%' }]}
       />
 
-      <Animated.View style={[styles.content, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
-        {/* Verification Icon Header */}
-        <View style={styles.iconCircle}>
-          <KeyRound size={36} color={COLORS.primary} />
-        </View>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={{ flex: 1 }}
+      >
+        <Animated.View style={{ flex: 1, opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
+          
+          <View style={[styles.headerRow, { marginTop: insets.top + 10 }]}>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+              <ArrowLeft size={24} color={theme.card} />
+            </TouchableOpacity>
+          </View>
 
-        <Text style={styles.title}>Enter OTP Code</Text>
-        <Text style={styles.subtitle}>
-          We sent a 4-digit verification code to{' '}
-          <Text style={styles.highlightMobile}>{mobile}</Text>
-        </Text>
+          <View style={styles.headerContent}>
+            <View style={styles.iconCircle}>
+              <ShieldCheck size={36} color={theme.primary} />
+            </View>
+            <Text style={styles.titleText}>Verify Account</Text>
+            <Text style={styles.subtitleText}>
+              Code sent to <Text style={{ fontWeight: '700', color: theme.card }}>{mobile}</Text>
+            </Text>
+          </View>
 
-        {/* Prominent Demo OTP Box */}
-        <View style={styles.demoOtpBox}>
-          <Text style={styles.demoTitle}>🔑 DEMO OTP VERIFICATION</Text>
-          <Text style={styles.demoCodeText}>{demoOtp}</Text>
-          <TouchableOpacity
-            style={styles.autoFillButton}
-            onPress={handleAutoFillDemoOtp}
-            activeOpacity={0.8}
-          >
-            <Text style={styles.autoFillText}>Tap to Auto-Fill OTP ({demoOtp})</Text>
-          </TouchableOpacity>
-        </View>
+          <View style={styles.formContainer}>
+            {isSuccess ? (
+              <View style={styles.successContainer}>
+                <CheckCircle2 size={64} color={theme.success} style={{ marginBottom: 16 }} />
+                <Text style={styles.successTitle}>Verified!</Text>
+                <Text style={styles.successSub}>Logging you in...</Text>
+              </View>
+            ) : (
+              <>
+                <View style={styles.demoBanner}>
+                  <Text style={styles.demoText}>Demo OTP: {demoOtp}</Text>
+                </View>
 
-        {/* OTP Input Field */}
-        <View style={styles.inputContainer}>
-          <TextInput
-            style={styles.otpInput}
-            value={otp}
-            onChangeText={setOtp}
-            keyboardType="number-pad"
-            maxLength={4}
-            placeholder="• • • •"
-            placeholderTextColor={COLORS.textMuted}
-          />
-        </View>
+                {errorMsg !== '' && (
+                  <View style={styles.errorBanner}>
+                    <Text style={styles.errorText}>{errorMsg}</Text>
+                  </View>
+                )}
 
-        {error !== '' && <Text style={styles.errorText}>{error}</Text>}
+                <Text style={styles.inputLabel}>Enter 4-digit code</Text>
+                <TextInput
+                  style={styles.otpInput}
+                  placeholder="0000"
+                  placeholderTextColor={theme.textMuted}
+                  keyboardType="number-pad"
+                  maxLength={4}
+                  value={otp}
+                  onChangeText={setOtp}
+                  autoFocus
+                  textAlign="center"
+                />
 
-        {/* Resend Code Option */}
-        <TouchableOpacity style={styles.resendRow} activeOpacity={0.7}>
-          <RefreshCw size={14} color={COLORS.primary} />
-          <Text style={styles.resendText}>Resend OTP Code</Text>
-        </TouchableOpacity>
+                <PressableScale
+                  style={styles.submitButton}
+                  onPress={handleVerify}
+                >
+                  <Text style={styles.submitButtonText}>Verify OTP</Text>
+                </PressableScale>
 
-        {/* Verify CTA */}
-        <TouchableOpacity
-          style={styles.verifyButton}
-          onPress={handleVerify}
-          activeOpacity={0.85}
-        >
-          <CheckCircle2 size={20} color={COLORS.white} />
-          <Text style={styles.verifyButtonText}>Verify & Enter Dashboard</Text>
-        </TouchableOpacity>
-      </Animated.View>
+                <TouchableOpacity style={styles.resendBtn} activeOpacity={0.7}>
+                  <Text style={styles.resendText}>Didn't receive code? <Text style={{ color: theme.primary, fontWeight: '700' }}>Resend</Text></Text>
+                </TouchableOpacity>
+              </>
+            )}
+          </View>
+        </Animated.View>
+      </KeyboardAvoidingView>
     </View>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: ThemeColors) => StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.white,
+    backgroundColor: theme.background,
   },
-  content: {
-    flex: 1,
-    paddingHorizontal: 24,
-    paddingTop: 30,
+  headerRow: {
+    paddingHorizontal: 20,
+    marginBottom: 20,
+  },
+  backButton: {
+    padding: 8,
+    marginLeft: -8,
+  },
+  headerContent: {
     alignItems: 'center',
+    paddingHorizontal: 20,
+    marginBottom: 32,
   },
   iconCircle: {
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: COLORS.primaryBg,
+    backgroundColor: theme.card,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
-    borderWidth: 2,
-    borderColor: COLORS.primary,
+    ...SHADOWS.medium,
+    shadowOpacity: theme.isDark ? 0 : 0.1,
+    elevation: theme.isDark ? 0 : 4,
   },
-  title: {
-    fontSize: 22,
+  titleText: {
+    fontSize: 26,
     fontWeight: '900',
-    color: COLORS.textPrimary,
-    marginBottom: 6,
+    color: theme.card,
+    letterSpacing: -0.5,
+    marginBottom: 8,
   },
-  subtitle: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
+  subtitleText: {
+    fontSize: 15,
+    color: 'rgba(255,255,255,0.85)',
     textAlign: 'center',
-    marginBottom: 20,
   },
-  highlightMobile: {
-    fontWeight: '700',
-    color: COLORS.textPrimary,
+  formContainer: {
+    backgroundColor: theme.card,
+    marginHorizontal: 20,
+    borderRadius: 32,
+    padding: 32,
+    ...SHADOWS.medium,
+    shadowColor: theme.primary,
+    shadowOpacity: theme.isDark ? 0 : 0.1,
+    elevation: theme.isDark ? 0 : 4,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
   },
-  demoOtpBox: {
-    width: '100%',
-    backgroundColor: COLORS.primaryBg,
-    padding: 16,
-    borderRadius: 16,
-    alignItems: 'center',
-    borderWidth: 2,
-    borderColor: COLORS.primary,
-    borderStyle: 'dashed',
+  demoBanner: {
+    backgroundColor: theme.isDark ? 'rgba(79,70,229,0.1)' : '#EEF2FF',
+    padding: 12,
+    borderRadius: 12,
     marginBottom: 24,
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#C7D2FE',
   },
-  demoTitle: {
-    fontSize: 12,
+  demoText: {
+    color: theme.primary,
     fontWeight: '800',
-    color: COLORS.primary,
+    fontSize: 15,
     letterSpacing: 1,
   },
-  demoCodeText: {
-    fontSize: 32,
-    fontWeight: '900',
-    color: COLORS.primary,
-    letterSpacing: 10,
-    marginVertical: 8,
-  },
-  autoFillButton: {
-    backgroundColor: COLORS.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 10,
-    marginTop: 4,
-  },
-  autoFillText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.white,
-  },
-  inputContainer: {
-    width: '100%',
-    marginBottom: 14,
-  },
-  otpInput: {
-    backgroundColor: COLORS.background,
-    borderRadius: 14,
-    height: 56,
-    fontSize: 24,
-    fontWeight: '800',
-    textAlign: 'center',
-    letterSpacing: 12,
-    color: COLORS.textPrimary,
-    borderWidth: 1.5,
-    borderColor: COLORS.primary,
+  errorBanner: {
+    backgroundColor: theme.isDark ? 'rgba(239,68,68,0.1)' : '#FEF2F2',
+    padding: 12,
+    borderRadius: 12,
+    marginBottom: 20,
   },
   errorText: {
     fontSize: 13,
-    color: COLORS.danger,
+    color: theme.error,
+    textAlign: 'center',
     fontWeight: '600',
-    marginBottom: 10,
   },
-  resendRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginBottom: 30,
-  },
-  resendText: {
-    fontSize: 13,
+  inputLabel: {
+    fontSize: 14,
     fontWeight: '700',
-    color: COLORS.primary,
+    color: theme.textPrimary,
+    textAlign: 'center',
+    marginBottom: 16,
   },
-  verifyButton: {
-    width: '100%',
-    backgroundColor: COLORS.primary,
-    height: 52,
-    borderRadius: 14,
+  otpInput: {
+    backgroundColor: theme.isDark ? theme.background : '#F9FAFB',
+    borderWidth: 2,
+    borderColor: theme.border,
+    borderRadius: 16,
+    fontSize: 32,
+    fontWeight: '800',
+    letterSpacing: 8,
+    color: theme.textPrimary,
+    paddingVertical: 16,
+    marginBottom: 32,
+  },
+  submitButton: {
+    backgroundColor: theme.primary,
+    height: 56,
+    borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
     ...SHADOWS.medium,
+    shadowColor: theme.primary,
+    shadowOpacity: theme.isDark ? 0 : 0.3,
+    elevation: theme.isDark ? 0 : 4,
+    marginBottom: 24,
   },
-  verifyButtonText: {
+  submitButtonText: {
     fontSize: 16,
-    fontWeight: '700',
-    color: COLORS.white,
+    fontWeight: '800',
+    color: theme.card,
+  },
+  resendBtn: {
+    alignItems: 'center',
+  },
+  resendText: {
+    fontSize: 14,
+    color: theme.textMuted,
+    fontWeight: '500',
+  },
+  successContainer: {
+    alignItems: 'center',
+    paddingVertical: 20,
+  },
+  successTitle: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: theme.textPrimary,
+    marginBottom: 8,
+  },
+  successSub: {
+    fontSize: 15,
+    color: theme.textMuted,
+    fontWeight: '500',
   },
 });

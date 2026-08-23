@@ -1,7 +1,8 @@
 import React from 'react';
 import { View, Text, StyleSheet, Image } from 'react-native';
 import { Navigation, MapPin } from 'lucide-react-native';
-import { COLORS, SHADOWS } from '../theme/colors';
+import { useTheme } from '../theme/ThemeContext';
+import { ThemeColors, SHADOWS } from '../theme/colors';
 
 interface MapViewMockProps {
   providerAvatar?: string;
@@ -12,6 +13,9 @@ export const MapViewMock: React.FC<MapViewMockProps> = ({
   providerAvatar = 'https://images.unsplash.com/photo-1540569014015-19a7be504e3a?auto=format&fit=crop&q=80&w=200',
   etaMins = 12,
 }) => {
+  const { theme } = useTheme();
+  const styles = React.useMemo(() => createStyles(theme), [theme]);
+
   return (
     <View style={styles.mapContainer}>
       {/* Map Background Grid & Vector Routes */}
@@ -25,7 +29,7 @@ export const MapViewMock: React.FC<MapViewMockProps> = ({
 
       {/* ETA Header Pill */}
       <View style={styles.etaBadge}>
-        <Navigation size={16} color={COLORS.primary} />
+        <Navigation size={16} color={theme.primary} />
         <Text style={styles.etaText}>Technician arriving in <Text style={styles.etaHighlight}>{etaMins} mins</Text></Text>
       </View>
 
@@ -40,26 +44,26 @@ export const MapViewMock: React.FC<MapViewMockProps> = ({
       {/* Customer Location Pin */}
       <View style={[styles.markerContainer, styles.customerMarkerPos]}>
         <View style={styles.customerMarkerBubble}>
-          <MapPin size={20} color={COLORS.white} />
+          <MapPin size={20} color={theme.card} />
         </View>
       </View>
     </View>
   );
 };
 
-const styles = StyleSheet.create({
+const createStyles = (theme: ThemeColors) => StyleSheet.create({
   mapContainer: {
     height: 260,
-    backgroundColor: '#E5E7EB',
+    backgroundColor: theme.background,
     borderRadius: 16,
     overflow: 'hidden',
     position: 'relative',
     borderWidth: 1,
-    borderColor: COLORS.border,
+    borderColor: theme.border,
   },
   gridOverlay: {
     ...StyleSheet.absoluteFill,
-    backgroundColor: '#F1F5F9',
+    backgroundColor: theme.card,
   },
   streetHorizontal1: {
     position: 'absolute',
@@ -67,7 +71,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 14,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: theme.border,
   },
   streetHorizontal2: {
     position: 'absolute',
@@ -75,7 +79,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     height: 14,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: theme.border,
   },
   streetVertical1: {
     position: 'absolute',
@@ -83,7 +87,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     width: 14,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: theme.border,
   },
   streetVertical2: {
     position: 'absolute',
@@ -91,7 +95,7 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     width: 14,
-    backgroundColor: '#E2E8F0',
+    backgroundColor: theme.border,
   },
   routePolyline: {
     position: 'absolute',
@@ -99,7 +103,7 @@ const styles = StyleSheet.create({
     left: '30%',
     width: '40%',
     height: 6,
-    backgroundColor: COLORS.primary,
+    backgroundColor: theme.primary,
     borderRadius: 3,
     transform: [{ rotate: '25deg' }],
   },
@@ -108,7 +112,7 @@ const styles = StyleSheet.create({
     top: 14,
     left: 14,
     right: 14,
-    backgroundColor: COLORS.white,
+    backgroundColor: theme.card,
     paddingHorizontal: 14,
     paddingVertical: 10,
     borderRadius: 12,
@@ -116,14 +120,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     ...SHADOWS.medium,
+    shadowOpacity: theme.isDark ? 0 : 0.1,
+    elevation: theme.isDark ? 0 : 4,
   },
   etaText: {
     fontSize: 13,
-    color: COLORS.textPrimary,
+    color: theme.textPrimary,
   },
   etaHighlight: {
     fontWeight: '700',
-    color: COLORS.primary,
+    color: theme.primary,
   },
   markerContainer: {
     position: 'absolute',
@@ -141,11 +147,13 @@ const styles = StyleSheet.create({
     width: 44,
     height: 44,
     borderRadius: 22,
-    backgroundColor: COLORS.white,
+    backgroundColor: theme.card,
     padding: 3,
     borderWidth: 2,
-    borderColor: COLORS.primary,
+    borderColor: theme.primary,
     ...SHADOWS.medium,
+    shadowOpacity: theme.isDark ? 0 : 0.1,
+    elevation: theme.isDark ? 0 : 4,
   },
   providerAvatar: {
     width: '100%',
@@ -160,18 +168,20 @@ const styles = StyleSheet.create({
     borderTopWidth: 8,
     borderLeftColor: 'transparent',
     borderRightColor: 'transparent',
-    borderTopColor: COLORS.primary,
+    borderTopColor: theme.primary,
     marginTop: -2,
   },
   customerMarkerBubble: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: COLORS.primary,
+    backgroundColor: theme.primary,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 3,
-    borderColor: COLORS.white,
+    borderColor: theme.card,
     ...SHADOWS.medium,
+    shadowOpacity: theme.isDark ? 0 : 0.1,
+    elevation: theme.isDark ? 0 : 4,
   },
 });
