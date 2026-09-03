@@ -1,0 +1,29 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand-bg: #0B0F19;
+  --color-brand-surface: #1E293B;
+  --color-brand-primary: #2563EB;
+  --color-brand-accent: #06B6D4;
+
+  --font-sans: "Inter", "SF Pro Display", ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+}
+
+@layer base {
+  :root {
+    color-scheme: dark;
+  }
+  
+  body {
+    @apply bg-brand-bg text-slate-100 font-sans antialiased overflow-x-hidden;
+  }
+}
+
+@layer utilities {
+  .glass-panel {
+    @apply backdrop-blur-xl bg-white/[0.05] border border-white/10;
+  }
+  .glow-border {
+    @apply relative before:absolute before:-inset-[1px] before:rounded-[inherit] before:bg-gradient-to-r before:from-brand-primary before:to-brand-accent before:-z-10 before:opacity-0 hover:before:opacity-100 before:transition-opacity before:duration-500;
+  }
+}
