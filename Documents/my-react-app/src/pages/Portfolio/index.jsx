@@ -44,11 +44,9 @@ const Portfolio = () => {
           className="flex flex-col items-center text-center mb-16 pt-10"
         >
           <div className="w-32 h-32 rounded-full bg-gradient-to-br from-brand-primary to-indigo-600 mb-6 flex items-center justify-center shadow-lg border-4 border-white relative overflow-hidden">
-             {/* Abstract avatar placeholder */}
-             <div className="absolute inset-0 bg-white/20 backdrop-blur-sm" />
-             <Briefcase className="w-12 h-12 text-white relative z-10 drop-shadow-md" />
+             <img src="/sharan.jpg" alt="Mr Sharan Birajdar" className="w-full h-full object-cover relative z-10" />
           </div>
-          <h1 className="text-3xl font-bold text-slate-900 mb-1">Coding Kingdam</h1>
+          <h1 className="text-3xl font-bold text-slate-900 mb-1">Mr Sharan Birajdar</h1>
           <p className="text-slate-500 font-medium text-sm flex items-center gap-1.5 mb-4">
              <MapPin className="w-3.5 h-3.5" /> Silicon Valley, CA
           </p>

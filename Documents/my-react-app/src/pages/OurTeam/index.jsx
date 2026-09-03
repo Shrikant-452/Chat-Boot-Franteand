@@ -23,10 +23,10 @@ const OurTeam = () => {
 
   const teamMembers = [
     {
-      name: "Alex Mercer",
-      role: "Lead Architect",
-      bio: "Former Staff Engineer at Stripe. Obsessed with high-throughput microservices and distributed systems.",
-      image: "https://images.unsplash.com/photo-1556157382-97eda2d62296?auto=format&fit=crop&q=80&w=600&h=800",
+      name: "Mr Shrikant Birajdar",
+      role: "CEO & Co-Founder",
+      bio: "Visionary leader driving innovation and building the next generation of digital products.",
+      image: "/shrikant-new.jpg",
       socials: { github: "#", linkedin: "#", twitter: "#" }
     },
     {
@@ -44,10 +44,10 @@ const OurTeam = () => {
       socials: { github: "#", linkedin: "#", twitter: "#" }
     },
     {
-      name: "Elena Rodriguez",
+      name: "Mr Rahul Birajdar",
       role: "Mobile Tech Lead",
       bio: "Builds native iOS and Android apps that feel incredible to use. Expert in Swift and Kotlin.",
-      image: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=600&h=800",
+      image: "/rahul.jpg",
       socials: { linkedin: "#", twitter: "#" }
     },
     {
@@ -58,10 +58,10 @@ const OurTeam = () => {
       socials: { github: "#", linkedin: "#" }
     },
     {
-      name: "Maya Patel",
+      name: "Mr Sharan Birajdar",
       role: "Lead UX Designer",
       bio: "Translates complex business requirements into intuitive, pixel-perfect user interfaces.",
-      image: "https://images.unsplash.com/photo-1598550874175-4d0ef436c909?auto=format&fit=crop&q=80&w=600&h=800",
+      image: "/sharan.jpg",
       socials: { linkedin: "#", twitter: "#" }
     }
   ];
@@ -141,9 +141,9 @@ const OurTeam = () => {
                 <img 
                   src={member.image} 
                   alt={member.name}
-                  className="w-full h-full object-cover object-top filter grayscale-[30%] group-hover:grayscale-0 group-hover:scale-110 transition-all duration-700 ease-in-out"
+                  className="w-full h-full object-cover object-top filter group-hover:scale-110 transition-all duration-700 ease-in-out"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent opacity-80 group-hover:opacity-90 transition-opacity duration-500" />
+                <div className="absolute inset-0 bg-gradient-to-t from-slate-900 via-slate-900/40 to-transparent opacity-40 group-hover:opacity-50 transition-opacity duration-500" />
                 
                 {/* Floating Name/Role */}
                 <div className="absolute bottom-6 left-6 right-6 transform translate-y-2 group-hover:translate-y-0 transition-transform duration-500">
